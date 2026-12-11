@@ -1,0 +1,17 @@
+import React from 'react';
+import {createRoot} from 'react-dom/client';
+import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
+import {MemoryRouter} from 'react-router';
+import {UnitLaneBoardView} from './src/components/intent/UnitLaneBoard';
+import {PendingQuestionsTabs} from './src/components/intent/PendingQuestionsTabs';
+import QuestionEditor from './src/components/QuestionEditor';
+import './src/index.css';
+const slug='notification-store';
+const message='**Delivery requirements**\n\n- Keep notification history for 30 days so that support can investigate delayed deliveries.\n- Publish a delivery event whenever a notification changes state.\n- Retry temporary failures without sending duplicate notifications.';
+const prompt='Should failed deliveries retry with exponential backoff for every tenant?';
+const question={id:'q-preview',agent:'nfr-design',questions:[{text:prompt,type:'single',options:[{label:'Use the same retry policy for every tenant'},{label:'Allow each tenant to configure retries'}]}]};
+const gate={humanTaskId:question.id,status:'pending',kind:'question',unitSlug:slug,questions:JSON.stringify(question.questions)};
+const unit={slug,dependsOn:[],state:'RUNNING',sectionIndex:1,batchIndex:0};
+const full=location.search.includes('full');
+const component=full?<PendingQuestionsTabs gates={[gate]} activeGateId={gate.humanTaskId} onSelectGate={()=>{}} renderGateCard={()=> <QuestionEditor question={question} message={message} scope={{kind:'intent',projectId:'preview',intentId:'preview'}} userName="Preview" hideConnectionAlert onAnswer={async()=>{}}/>}/>:<UnitLaneBoardView unitPlan={{units:[unit],batches:[[slug]],unitCount:1,skipMatrix:{},walkingSkeleton:slug}} units={[unit]} streamsBySlug={{}} runningStageBySlug={{}} laneWaitBySlug={{['s1:'+slug]:{kind:'input',stageId:'nfr-design',stageInstanceId:'nfr-design',humanTaskId:question.id,blocker:message+'\n\n'+prompt}}}/>;
+createRoot(document.getElementById('root')).render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><main style={{padding:24,width:full?710:485}}>{component}</main></MemoryRouter></QueryClientProvider>);
